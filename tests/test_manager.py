@@ -880,17 +880,22 @@ class ManagerTests(unittest.TestCase):
     def test_verified_legacy_prebuilt_pairs_cover_v132_v133_and_v134(self):
         v132_sha = '096e18d564aaaf8bc0149b74a356b5fded1f4b935570fe33c007c7488c883426'
         v134_sha = 'ca00d2275bd0525bfccd5dd79ea2c6e2b5d810d0438d077aca5c63937ed867f8'
+        v136_sha = 'c9140b04f4745ebe04a581a3d1e7bc520507fd09f5b8aae719a8434e49e768ba'
         self.assertIn(v132_sha, m._VERIFIED_LEGACY_PREBUILT_PAIRS)
         self.assertIn(v134_sha, m._VERIFIED_LEGACY_PREBUILT_PAIRS)
+        self.assertIn(v136_sha, m._VERIFIED_LEGACY_PREBUILT_PAIRS)
         r040_v132 = '67a2bbc520378201d5bd5bcfcec07dcc917c9b86261a2692f9464479b479ff8c'
         r040_v133 = 'f49168e38592ebbfd1a380c4de1ae17ac2180a1c00ed6e03032129a3db764516'
         r040_v134 = 'a897fe5074099b526505467d7783b540e274fd4a70982de303d1fb30e1246211'
         r041 = 'de01cdd23e3c8e6f484e524e6a003fd6fad3d16d529644557d76311367a492f7'
         r050 = '57e5abc1c0021dab4b5f06df8c17f59e7c2c1294f4d08d0d230612aaab158be9'
+        r051 = 'c8818a265da7738d023f4b7a7a6d4ea4e9770f4f63d2e0c96dcdc82d7aac3b7d'
         self.assertEqual(m._VERIFIED_LEGACY_PREBUILT_PAIRS[v132_sha][0], r040_v132)
-        self.assertTrue({r040_v132, r040_v133, r040_v134, r041, r050} <= m._VERIFIED_LEGACY_PREBUILT_PAIRS[v132_sha][1])
+        self.assertTrue({r040_v132, r040_v133, r040_v134, r041, r050, r051} <= m._VERIFIED_LEGACY_PREBUILT_PAIRS[v132_sha][1])
         self.assertEqual(m._VERIFIED_LEGACY_PREBUILT_PAIRS[v134_sha][0], r040_v134)
-        self.assertTrue({r040_v134, r041, r050} <= m._VERIFIED_LEGACY_PREBUILT_PAIRS[v134_sha][1])
+        self.assertTrue({r040_v134, r041, r050, r051} <= m._VERIFIED_LEGACY_PREBUILT_PAIRS[v134_sha][1])
+        self.assertEqual(m._VERIFIED_LEGACY_PREBUILT_PAIRS[v136_sha][0], r050)
+        self.assertTrue({r050, r051} <= m._VERIFIED_LEGACY_PREBUILT_PAIRS[v136_sha][1])
 
     def test_api_route_prefers_direct_and_ssl_error_adds_hint(self):
         m.NETWORK = 'auto'
@@ -1145,6 +1150,51 @@ class ManagerTests(unittest.TestCase):
         m.write_json(manifest_path, dict(schema=1, version='0.5.0', recipe_id=rid, assets_id='a' * 64, games={'1.4.3': {}}))
         with self.assertRaisesRegex(ValueError, '随包资源与成品版本不匹配'):
             m.bundled_components()
+
+    def test_download_slow_mirror_switches_to_next_route_and_keeps_last_route(self):
+        payload = b'valid zip payload bytes for route test'
+        expected_sha = hashlib.sha256(payload).hexdigest()
+
+        class _FakeResp:
+            def __init__(self, chunks, total):
+                self._chunks = iter(chunks)
+                self.headers = {'Content-Length': str(total)}
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+            def read(self, _n=-1):
+                return next(self._chunks, b'')
+
+        m.NETWORK = 'auto'
+        # 1) 第一条线路（GH-Proxy 加速）首块耗时超出 SLOW_DOWNLOAD_GRACE_SEC 且速度 < 32 KB/s：自动切第二条线路完成
+        times1 = iter([0.0, 20.0, 20.1, 20.2, 20.3])
+        resps1 = [
+            _FakeResp([b'ab', b'cd'], len(payload)),
+            _FakeResp([payload, b''], len(payload)),
+        ]
+        target1 = self.root / 'dl' / 'a.bin'
+        with mock.patch.object(m.time, 'monotonic', side_effect=lambda: next(times1)), \
+             mock.patch.object(m.urllib.request, 'urlopen', side_effect=resps1) as uo:
+            got = m.download('https://github.com/valentderah/totk-pc-recomp/releases/download/v0.5.1/a.bin',
+                             target1, expected=expected_sha, expected_size=len(payload))
+            self.assertEqual(got, target1)
+            self.assertEqual(target1.read_bytes(), payload)
+            self.assertEqual(uo.call_count, 2)
+
+        # 2) 只剩最后一条线路（direct 模式）即使很慢也绝不触发低速熔断，允许慢速下载完成
+        m.NETWORK = 'direct'
+        times2 = iter([0.0, 50.0, 60.0, 70.0])
+        target2 = self.root / 'dl' / 'b.bin'
+        with mock.patch.object(m.time, 'monotonic', side_effect=lambda: next(times2)), \
+             mock.patch.object(m.urllib.request, 'urlopen', return_value=_FakeResp([payload, b''], len(payload))):
+            got2 = m.download('https://github.com/valentderah/totk-pc-recomp/releases/download/v0.5.1/b.bin',
+                              target2, expected=expected_sha, expected_size=len(payload))
+            self.assertEqual(got2, target2)
+            self.assertEqual(target2.read_bytes(), payload)
 
 
 if __name__ == '__main__':

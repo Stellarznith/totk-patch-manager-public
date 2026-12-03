@@ -346,6 +346,10 @@ def get_json(url):
     raise RuntimeError('无法查询官方更新。' + joined + _ssl_hint(joined))
 
 
+SLOW_DOWNLOAD_GRACE_SEC = 15.0
+SLOW_DOWNLOAD_MIN_BPS = 32 * 1024
+
+
 def download(url, target, expected=None, expected_size=None):
     routes=network_routes(url)
     if expected_size is not None and len(routes)==1:routes*=2
@@ -357,24 +361,30 @@ def download(url, target, expected=None, expected_size=None):
     part = target.with_suffix(target.suffix + '.part')
     emit('正在下载：' + target.name)
     errors=[]
-    for route,address in routes:
+    for route_idx, (route,address) in enumerate(routes):
         cancelled();last=0;started=time.monotonic()
+        has_fallback = any(alt_addr != address for _, alt_addr in routes[route_idx + 1:])
         try:
             emit('下载线路：'+route)
             req=urllib.request.Request(address,headers={'User-Agent':'TotK-Extension-Manager/1.1'})
             with urllib.request.urlopen(req,timeout=15) as src,part.open('wb') as dst:
                 total=int(src.headers.get('Content-Length',0));done=0
-                while block:=src.read(1024*1024):
+                reader = src.read1 if hasattr(src, 'read1') else src.read
+                while block:=reader(65536):
                     cancelled();done+=len(block)
                     if expected_size is not None and done>expected_size:raise ValueError('下载大小超过 GitHub 公布值。')
                     dst.write(block)
-                    if time.monotonic()-last>2:
+                    now = time.monotonic()
+                    elapsed = now - started
+                    if has_fallback and elapsed >= SLOW_DOWNLOAD_GRACE_SEC and done / max(elapsed, .01) < SLOW_DOWNLOAD_MIN_BPS:
+                        raise TimeoutError(f'下载持续过慢（{done / elapsed / 1024:.1f} KB/s）')
+                    if now-last>2:
                         message='下载 %.1f MB%s' % (done/1024**2,' / %.1f MB' % (total/1024**2) if total else '')
                         if expected_size:
-                            speed=done/max(time.monotonic()-started,.01)/1024**2
+                            speed=done/max(elapsed,.01)/1024**2
                             emit(message+' · %.2f MB/s' % speed,progress=dict(done=done,total=expected_size))
                         else:emit(message)
-                        last=time.monotonic()
+                        last=now
             if total and done!=total:raise ValueError('下载中断，长度不完整。')
             if expected_size is not None and done!=expected_size:raise ValueError('下载大小与 GitHub 公布值不一致。')
             if expected and digest(part)!=expected:raise ValueError('下载文件 SHA-256 校验失败。')
@@ -1375,6 +1385,7 @@ _VERIFIED_LEGACY_PREBUILT_PAIRS = {
             'a897fe5074099b526505467d7783b540e274fd4a70982de303d1fb30e1246211',
             'de01cdd23e3c8e6f484e524e6a003fd6fad3d16d529644557d76311367a492f7',
             '57e5abc1c0021dab4b5f06df8c17f59e7c2c1294f4d08d0d230612aaab158be9',
+            'c8818a265da7738d023f4b7a7a6d4ea4e9770f4f63d2e0c96dcdc82d7aac3b7d',
         }),
     ),
     'ca00d2275bd0525bfccd5dd79ea2c6e2b5d810d0438d077aca5c63937ed867f8': (
@@ -1383,6 +1394,14 @@ _VERIFIED_LEGACY_PREBUILT_PAIRS = {
             'a897fe5074099b526505467d7783b540e274fd4a70982de303d1fb30e1246211',
             'de01cdd23e3c8e6f484e524e6a003fd6fad3d16d529644557d76311367a492f7',
             '57e5abc1c0021dab4b5f06df8c17f59e7c2c1294f4d08d0d230612aaab158be9',
+            'c8818a265da7738d023f4b7a7a6d4ea4e9770f4f63d2e0c96dcdc82d7aac3b7d',
+        }),
+    ),
+    'c9140b04f4745ebe04a581a3d1e7bc520507fd09f5b8aae719a8434e49e768ba': (
+        '57e5abc1c0021dab4b5f06df8c17f59e7c2c1294f4d08d0d230612aaab158be9',
+        frozenset({
+            '57e5abc1c0021dab4b5f06df8c17f59e7c2c1294f4d08d0d230612aaab158be9',
+            'c8818a265da7738d023f4b7a7a6d4ea4e9770f4f63d2e0c96dcdc82d7aac3b7d',
         }),
     ),
 }

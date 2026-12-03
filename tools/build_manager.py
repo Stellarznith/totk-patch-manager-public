@@ -101,6 +101,7 @@ def main() -> None:
         if (payload / "recipe.zip").is_file():
             legacy_candidates.append(payload / "recipe.zip")
     for extra in (
+        ROOT / "dist/release-v1.3.7-update/recipe-0.5.0.zip",
         ROOT / "dist/release-v1.3.5-update/recipe-0.4.1.zip",
         ROOT / "dist/release-v1.3.4-update/recipe-0.4.0.zip",
         ROOT / "build/app-v1.3.4-final/recipe.zip",
