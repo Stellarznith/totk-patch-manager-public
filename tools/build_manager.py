@@ -100,13 +100,18 @@ def main() -> None:
         legacy_candidates.extend(sorted(payload.glob("recipe-*.zip")))
         if (payload / "recipe.zip").is_file():
             legacy_candidates.append(payload / "recipe.zip")
-    for extra in (
-        ROOT / "dist/release-v1.3.7-update/recipe-0.5.0.zip",
-        ROOT / "dist/release-v1.3.5-update/recipe-0.4.1.zip",
-        ROOT / "dist/release-v1.3.4-update/recipe-0.4.0.zip",
-        ROOT / "build/app-v1.3.4-final/recipe.zip",
-        ROOT / "build/app-1.2.9/recipe-0.3.13.zip",
-    ):
+    # 自动按修改时间倒序扫描 dist/release-*-update 与 build/app-*-full 中已验证的历史配方，
+    # 避免硬编码已清理的旧版本目录路径，同时确保多代配方随包完整打包。
+    dynamic_sources = []
+    if (ROOT / "dist").is_dir():
+        for upd_dir in sorted((ROOT / "dist").glob("release-*-update"), key=lambda p: p.stat().st_mtime, reverse=True):
+            dynamic_sources.extend(sorted(upd_dir.glob("recipe-*.zip"), reverse=True))
+    if (ROOT / "build").is_dir():
+        for app_dir in sorted((ROOT / "build").glob("app-*-full"), key=lambda p: p.stat().st_mtime, reverse=True):
+            if app_dir.resolve() == output:
+                continue
+            dynamic_sources.extend(sorted(app_dir.glob("recipe*.zip"), reverse=True))
+    for extra in dynamic_sources:
         if extra.is_file():
             legacy_candidates.append(extra)
     seen_bases = {current_basis}
