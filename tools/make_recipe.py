@@ -7,7 +7,7 @@ from pathlib import Path
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-RECIPE_ID = "c8818a265da7738d023f4b7a7a6d4ea4e9770f4f63d2e0c96dcdc82d7aac3b7d"
+RECIPE_ID = "746649527865e3877c18a2cb7e43a2a53d57bc20bbc2efb16cb743c06675db70"
 
 
 def make_recipe(upstream: Path, output: Path) -> str:

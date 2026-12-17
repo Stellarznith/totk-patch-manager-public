@@ -1386,6 +1386,7 @@ _VERIFIED_LEGACY_PREBUILT_PAIRS = {
             'de01cdd23e3c8e6f484e524e6a003fd6fad3d16d529644557d76311367a492f7',
             '57e5abc1c0021dab4b5f06df8c17f59e7c2c1294f4d08d0d230612aaab158be9',
             'c8818a265da7738d023f4b7a7a6d4ea4e9770f4f63d2e0c96dcdc82d7aac3b7d',
+            '746649527865e3877c18a2cb7e43a2a53d57bc20bbc2efb16cb743c06675db70',
         }),
     ),
     'ca00d2275bd0525bfccd5dd79ea2c6e2b5d810d0438d077aca5c63937ed867f8': (
@@ -1395,6 +1396,7 @@ _VERIFIED_LEGACY_PREBUILT_PAIRS = {
             'de01cdd23e3c8e6f484e524e6a003fd6fad3d16d529644557d76311367a492f7',
             '57e5abc1c0021dab4b5f06df8c17f59e7c2c1294f4d08d0d230612aaab158be9',
             'c8818a265da7738d023f4b7a7a6d4ea4e9770f4f63d2e0c96dcdc82d7aac3b7d',
+            '746649527865e3877c18a2cb7e43a2a53d57bc20bbc2efb16cb743c06675db70',
         }),
     ),
     'c9140b04f4745ebe04a581a3d1e7bc520507fd09f5b8aae719a8434e49e768ba': (
@@ -1402,6 +1404,14 @@ _VERIFIED_LEGACY_PREBUILT_PAIRS = {
         frozenset({
             '57e5abc1c0021dab4b5f06df8c17f59e7c2c1294f4d08d0d230612aaab158be9',
             'c8818a265da7738d023f4b7a7a6d4ea4e9770f4f63d2e0c96dcdc82d7aac3b7d',
+            '746649527865e3877c18a2cb7e43a2a53d57bc20bbc2efb16cb743c06675db70',
+        }),
+    ),
+    '4d925e0eb5d9f438fc93d65a3e4950281d6df60075d00bf94d119ad321e23596': (
+        'c8818a265da7738d023f4b7a7a6d4ea4e9770f4f63d2e0c96dcdc82d7aac3b7d',
+        frozenset({
+            'c8818a265da7738d023f4b7a7a6d4ea4e9770f4f63d2e0c96dcdc82d7aac3b7d',
+            '746649527865e3877c18a2cb7e43a2a53d57bc20bbc2efb16cb743c06675db70',
         }),
     ),
 }

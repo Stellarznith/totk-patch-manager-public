@@ -881,21 +881,26 @@ class ManagerTests(unittest.TestCase):
         v132_sha = '096e18d564aaaf8bc0149b74a356b5fded1f4b935570fe33c007c7488c883426'
         v134_sha = 'ca00d2275bd0525bfccd5dd79ea2c6e2b5d810d0438d077aca5c63937ed867f8'
         v136_sha = 'c9140b04f4745ebe04a581a3d1e7bc520507fd09f5b8aae719a8434e49e768ba'
+        v138_sha = '4d925e0eb5d9f438fc93d65a3e4950281d6df60075d00bf94d119ad321e23596'
         self.assertIn(v132_sha, m._VERIFIED_LEGACY_PREBUILT_PAIRS)
         self.assertIn(v134_sha, m._VERIFIED_LEGACY_PREBUILT_PAIRS)
         self.assertIn(v136_sha, m._VERIFIED_LEGACY_PREBUILT_PAIRS)
+        self.assertIn(v138_sha, m._VERIFIED_LEGACY_PREBUILT_PAIRS)
         r040_v132 = '67a2bbc520378201d5bd5bcfcec07dcc917c9b86261a2692f9464479b479ff8c'
         r040_v133 = 'f49168e38592ebbfd1a380c4de1ae17ac2180a1c00ed6e03032129a3db764516'
         r040_v134 = 'a897fe5074099b526505467d7783b540e274fd4a70982de303d1fb30e1246211'
         r041 = 'de01cdd23e3c8e6f484e524e6a003fd6fad3d16d529644557d76311367a492f7'
         r050 = '57e5abc1c0021dab4b5f06df8c17f59e7c2c1294f4d08d0d230612aaab158be9'
         r051 = 'c8818a265da7738d023f4b7a7a6d4ea4e9770f4f63d2e0c96dcdc82d7aac3b7d'
+        r053 = '746649527865e3877c18a2cb7e43a2a53d57bc20bbc2efb16cb743c06675db70'
         self.assertEqual(m._VERIFIED_LEGACY_PREBUILT_PAIRS[v132_sha][0], r040_v132)
-        self.assertTrue({r040_v132, r040_v133, r040_v134, r041, r050, r051} <= m._VERIFIED_LEGACY_PREBUILT_PAIRS[v132_sha][1])
+        self.assertTrue({r040_v132, r040_v133, r040_v134, r041, r050, r051, r053} <= m._VERIFIED_LEGACY_PREBUILT_PAIRS[v132_sha][1])
         self.assertEqual(m._VERIFIED_LEGACY_PREBUILT_PAIRS[v134_sha][0], r040_v134)
-        self.assertTrue({r040_v134, r041, r050, r051} <= m._VERIFIED_LEGACY_PREBUILT_PAIRS[v134_sha][1])
+        self.assertTrue({r040_v134, r041, r050, r051, r053} <= m._VERIFIED_LEGACY_PREBUILT_PAIRS[v134_sha][1])
         self.assertEqual(m._VERIFIED_LEGACY_PREBUILT_PAIRS[v136_sha][0], r050)
-        self.assertTrue({r050, r051} <= m._VERIFIED_LEGACY_PREBUILT_PAIRS[v136_sha][1])
+        self.assertTrue({r050, r051, r053} <= m._VERIFIED_LEGACY_PREBUILT_PAIRS[v136_sha][1])
+        self.assertEqual(m._VERIFIED_LEGACY_PREBUILT_PAIRS[v138_sha][0], r051)
+        self.assertTrue({r051, r053} <= m._VERIFIED_LEGACY_PREBUILT_PAIRS[v138_sha][1])
 
     def test_api_route_prefers_direct_and_ssl_error_adds_hint(self):
         m.NETWORK = 'auto'
